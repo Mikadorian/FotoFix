@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FotoFix</string>
+    <string name="capture">Зняти</string>
+    <string name="status_capturing">Знімаю серію кадрів…</string>
+    <string name="saved">Збережено, кадрів усереднено</string>
+    <string name="capture_failed">Не вдалося зняти фото</string>
+    <string name="save_failed">Не вдалося зберегти фото</string>
+    <string name="permission_denied">Потрібен дозвіл на камеру</string>
+    <string name="camera_error">Камера недоступна</string>
+</resources>
