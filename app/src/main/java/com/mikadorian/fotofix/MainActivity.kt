@@ -76,7 +76,7 @@ class MainActivity : AppCompatActivity() {
                 it.setSurfaceProvider(binding.previewView.surfaceProvider)
             }
 
-            // Просимо роздільність 1920x1440: достатньо для покращення, і не вичерпує пам'ять під час усереднення.
+            // Роздільність 1920x1440: достатньо для покращення і не вичерпує пам'ять під час обробки.
             val resolutionSelector = ResolutionSelector.Builder()
                 .setResolutionStrategy(
                     ResolutionStrategy(
@@ -105,7 +105,7 @@ class MainActivity : AppCompatActivity() {
         }, ContextCompat.getMainExecutor(this))
     }
 
-    /** Знімає серію кадрів підряд, усереднює їх і зберігає одне фото. */
+    /** Знімає серію кадрів, вирівнює і усереднює їх, визначає сцену, покращує і зберігає. */
     private fun takeBurst() {
         val capture = imageCapture ?: return
         if (busy) return
@@ -117,18 +117,29 @@ class MainActivity : AppCompatActivity() {
         var rotation = 0
 
         fun finish() {
-            val result = averager.average()
-            if (result == null) {
-                onBurstFinished(R.string.capture_failed, null)
+            val pixels = averager.result()
+            if (pixels == null) {
+                onBurstFinished(getString(R.string.capture_failed))
                 return
             }
-            val oriented = rotate(result, rotation)
+            val w = averager.width
+            val h = averager.height
+            val mode = SceneDetector.detect(pixels, w, h)
+            val enhanced = ImageEnhancer.enhance(pixels, w, h, mode)
+            val bitmap = Bitmap.createBitmap(enhanced, w, h, Bitmap.Config.ARGB_8888)
+            val oriented = rotate(bitmap, rotation)
+
             val uri = saveBitmap(oriented)
-            if (uri == null) {
-                onBurstFinished(R.string.save_failed, null)
+            val text = if (uri == null) {
+                getString(R.string.save_failed)
             } else {
-                onBurstFinished(R.string.saved, averager.frameCount)
+                getString(
+                    R.string.saved_format,
+                    averager.frameCount,
+                    getString(mode.labelRes)
+                )
             }
+            onBurstFinished(text)
         }
 
         fun captureNext(remaining: Int) {
@@ -145,8 +156,13 @@ class MainActivity : AppCompatActivity() {
                             val bytes = image.planes[0].buffer.let { buf ->
                                 ByteArray(buf.remaining()).also { buf.get(it) }
                             }
-                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                                ?.let { averager.add(it) }
+                            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            if (bitmap != null) {
+                                val argb = IntArray(bitmap.width * bitmap.height)
+                                bitmap.getPixels(argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                                averager.add(argb, bitmap.width, bitmap.height)
+                                bitmap.recycle()
+                            }
                         } finally {
                             image.close()
                         }
@@ -154,7 +170,7 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     override fun onError(exception: ImageCaptureException) {
-                        // Якщо кадр не знявся, усереднюємо те, що вже є.
+                        // Якщо кадр не знявся, обробляємо те, що вже є.
                         finish()
                     }
                 }
@@ -184,15 +200,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Викликається з фонового потоку, оновлення UI виконується на головному. */
-    private fun onBurstFinished(messageRes: Int, frames: Int?) {
+    private fun onBurstFinished(text: String) {
         runOnUiThread {
             busy = false
             binding.captureButton.isEnabled = true
-            val text = if (frames != null) {
-                getString(messageRes) + " ($frames)"
-            } else {
-                getString(messageRes)
-            }
             binding.statusText.text = text
         }
     }

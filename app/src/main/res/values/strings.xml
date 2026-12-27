@@ -3,7 +3,12 @@
     <string name="app_name">FotoFix</string>
     <string name="capture">Зняти</string>
     <string name="status_capturing">Знімаю серію кадрів…</string>
-    <string name="saved">Збережено, кадрів усереднено</string>
+    <string name="saved_format">Збережено: %1$d кадрів, сцена: %2$s</string>
+    <string name="scene_default">звичайна</string>
+    <string name="scene_portrait">портрет</string>
+    <string name="scene_landscape">пейзаж</string>
+    <string name="scene_food">їжа</string>
+    <string name="scene_night">нічна</string>
     <string name="capture_failed">Не вдалося зняти фото</string>
     <string name="save_failed">Не вдалося зберегти фото</string>
     <string name="permission_denied">Потрібен дозвіл на камеру</string>
